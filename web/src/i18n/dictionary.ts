@@ -79,6 +79,23 @@ const no = {
   notFoundHeading: "Siden ble ikke funnet",
   notFoundBody: "Siden du leter etter finnes ikke.",
   notFoundBack: "Til forsiden",
+
+  presentationDeck: "IK Start · Prosjekt 2 · Identitet",
+  quizTitle: "Quiz",
+  standbyHeading: "Straks i gang",
+  standbyLede: "Quizen åpner snart. Bli på denne siden, så starter den av seg selv.",
+  quizPlaceholder: "Quizen kommer her.",
+
+  presenterTitle: "Presentatør",
+  presenterChecking: "Sjekker tilgang …",
+  presenterDenied: "Ingen tilgang. Skann presentatørkoden på nytt.",
+  presenterNotConfigured: "Serveren mangler PRESENTATION_SECRET.",
+  presenterWriteFailed: "Klarte ikke å endre status. Prøv igjen.",
+  presenterLive: "Quizen er åpen for alle",
+  presenterLocked: "Quizen er skjult",
+  presenterGoLive: "Åpne quizen",
+  presenterLock: "Skjul quizen",
+  presenterPreview: "Se quizen",
 };
 
 export type Dictionary = typeof no;
@@ -159,6 +176,23 @@ const en: Dictionary = {
   notFoundHeading: "Page not found",
   notFoundBody: "The page you are looking for does not exist.",
   notFoundBack: "Go to the home page",
+
+  presentationDeck: "IK Start · Project 2 · Identity",
+  quizTitle: "Quiz",
+  standbyHeading: "Starting soon",
+  standbyLede: "The quiz opens shortly. Stay on this page and it will start by itself.",
+  quizPlaceholder: "The quiz goes here.",
+
+  presenterTitle: "Presenter",
+  presenterChecking: "Checking access …",
+  presenterDenied: "No access. Scan the presenter code again.",
+  presenterNotConfigured: "The server is missing PRESENTATION_SECRET.",
+  presenterWriteFailed: "Could not change the status. Try again.",
+  presenterLive: "The quiz is open to everyone",
+  presenterLocked: "The quiz is hidden",
+  presenterGoLive: "Open the quiz",
+  presenterLock: "Hide the quiz",
+  presenterPreview: "View the quiz",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { no, en };
