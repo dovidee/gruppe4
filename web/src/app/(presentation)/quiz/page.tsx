@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDictionary } from "@/i18n/server";
+import { presentation } from "@/presentation/content";
 import { canViewQuiz, PRESENTER_COOKIE } from "@/presentation/gate";
-import styles from "../stage.module.css";
+import { Presentation } from "./deck/Presentation";
 import { Standby } from "./Standby";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,15 +19,8 @@ export default async function QuizPage() {
     return <Standby />;
   }
 
-  const { t } = await getDictionary();
-
-  // Placeholder until the quiz is built. Keep questions and answers in server
-  // components or server-fetched data: anything hardcoded in a "use client"
-  // file ships in a public JS chunk whether or not the gate is open.
-  return (
-    <div className={styles.slide}>
-      <p className={styles.label}>{t.quizTitle}</p>
-      <h1 className={styles.title}>{t.quizPlaceholder}</h1>
-    </div>
-  );
+  // The content is read here, on the server, and handed down as props. Keep it
+  // that way: text written straight into a "use client" file ships in a public
+  // JS chunk whether or not the gate is open.
+  return <Presentation content={presentation} />;
 }
