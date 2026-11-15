@@ -1,20 +1,43 @@
+/* Both images share one grid cell, so the logo takes the space of one. */
 .logo {
+  display: grid;
+}
+
+.logo img {
+  grid-area: 1 / 1;
   display: block;
+  width: 100%;
   height: auto;
+  transition: opacity 450ms var(--ease-out);
 }
 
-.letters {
-  fill: var(--logo-letters);
+.dark {
+  opacity: 0;
 }
 
-.it {
-  fill: var(--logo-it);
+:root[data-theme="dark"] .light {
+  opacity: 0;
 }
 
-.arcHigh {
-  fill: var(--logo-arc-high);
+:root[data-theme="dark"] .dark {
+  opacity: 1;
 }
 
-.arcLow {
-  fill: var(--logo-arc-low);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .light {
+    opacity: 0;
+  }
+
+  :root:not([data-theme]) .dark {
+    opacity: 1;
+  }
+}
+
+/*
+ * The dark logo has a solid Marine background. Fading it in step with the
+ * page background keeps that rectangle from showing while the theme changes.
+ * Needs !important to beat the theme-switching rule in globals.css.
+ */
+:root[data-theme-switching] .logo img {
+  transition: opacity 450ms var(--ease-out) !important;
 }

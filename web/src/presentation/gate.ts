@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { get } from "@vercel/edge-config";
+import { get } from "@vercel/global-config";
 
 // Server-only. Imported by src/proxy.ts, the quiz page and /api/presentation;
 // never import it from a "use client" file.
@@ -9,7 +9,7 @@ export const STANDBY_PATH = "/quiz/standby";
 export const PRESENTER_COOKIE = "presenter";
 export const PRESENTER_COOKIE_MAX_AGE = 60 * 60 * 12;
 
-// The Edge Config item that holds the global switch.
+// The Global Config item that holds the switch.
 const LIVE_KEY = "quizLive";
 // Short secrets are guessable over the network, so they count as "not set".
 const MIN_SECRET_LENGTH = 32;
@@ -49,16 +49,23 @@ export function isPresenter(cookieValue: string | undefined) {
   return expected !== null && cookieValue !== undefined && safeEqual(cookieValue, expected);
 }
 
-// Fails closed: no Edge Config, a read error or anything other than `true`
+// Vercel renamed Edge Config to Global Config. Stores connected since then
+// arrive as GLOBAL_CONFIG; older ones are still EDGE_CONFIG. The SDK's `get`
+// looks in the same two places, in the same order.
+function connectionString() {
+  return process.env.GLOBAL_CONFIG || process.env.EDGE_CONFIG;
+}
+
+// Fails closed: no Global Config, a read error or anything other than `true`
 // all mean the quiz stays hidden.
 export async function isLive() {
-  if (!process.env.EDGE_CONFIG) {
+  if (!connectionString()) {
     return false;
   }
   try {
     return (await get<boolean>(LIVE_KEY)) === true;
   } catch (err) {
-    console.error("Presentation gate: Edge Config read failed:", err);
+    console.error("Presentation gate: Global Config read failed:", err);
     return false;
   }
 }
@@ -74,19 +81,20 @@ export function isGatedPath(pathname: string) {
   return pathname === QUIZ_PATH || pathname.startsWith(`${QUIZ_PATH}/`);
 }
 
-// Edge Config can only be written through the Vercel REST API. The store id is
-// taken from the EDGE_CONFIG connection string Vercel injects.
+// Global Config can only be written through the Vercel REST API. The store id
+// is taken from the connection string Vercel injects.
 export async function setLive(live: boolean) {
-  const connection = process.env.EDGE_CONFIG;
+  const connection = connectionString();
   const token = process.env.VERCEL_API_TOKEN;
   if (!connection || !token) {
-    console.error("Presentation gate: EDGE_CONFIG or VERCEL_API_TOKEN is missing");
+    const missing = [!connection && "GLOBAL_CONFIG", !token && "VERCEL_API_TOKEN"].filter(Boolean);
+    console.error(`Presentation gate: missing ${missing.join(" and ")}`);
     return false;
   }
 
   try {
     const storeId = new URL(connection).pathname.split("/").filter(Boolean)[0];
-    const endpoint = new URL(`https://api.vercel.com/v1/edge-config/${storeId}/items`);
+    const endpoint = new URL(`https://api.vercel.com/v1/global-config/${storeId}/items`);
     if (process.env.VERCEL_TEAM_ID) {
       endpoint.searchParams.set("teamId", process.env.VERCEL_TEAM_ID);
     }
@@ -99,11 +107,11 @@ export async function setLive(live: boolean) {
     });
     if (!res.ok) {
       // Status only: the response body can echo request details.
-      console.error(`Presentation gate: Edge Config write answered ${res.status}`);
+      console.error(`Presentation gate: Global Config write answered ${res.status}`);
     }
     return res.ok;
   } catch (err) {
-    console.error("Presentation gate: Edge Config write failed:", err);
+    console.error("Presentation gate: Global Config write failed:", err);
     return false;
   }
 }

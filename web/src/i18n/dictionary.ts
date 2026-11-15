@@ -80,7 +80,7 @@ const no = {
   notFoundBody: "Siden du leter etter finnes ikke.",
   notFoundBack: "Til forsiden",
 
-  presentationDeck: "IK Start · Prosjekt 2 · Identitet",
+  presentationDeck: "IK Start",
   quizTitle: "Quiz",
   standbyHeading: "Straks i gang",
   standbyLede: "Quizen åpner snart. Bli på denne siden, så starter den av seg selv.",
@@ -177,7 +177,7 @@ const en: Dictionary = {
   notFoundBody: "The page you are looking for does not exist.",
   notFoundBack: "Go to the home page",
 
-  presentationDeck: "IK Start · Project 2 · Identity",
+  presentationDeck: "IK Start",
   quizTitle: "Quiz",
   standbyHeading: "Starting soon",
   standbyLede: "The quiz opens shortly. Stay on this page and it will start by itself.",
