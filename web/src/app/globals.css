@@ -31,11 +31,6 @@
   --rule: oklch(89.5% 0.02 265);
   --card-shadow: 0 1px 2px oklch(23.6% 0.066 260.2 / 0.06), 0 18px 48px -18px oklch(23.6% 0.066 260.2 / 0.28);
 
-  --logo-letters: var(--marine);
-  --logo-it: var(--royal);
-  --logo-arc-high: var(--marine);
-  --logo-arc-low: var(--sky);
-
   --scroll-track: oklch(93.5% 0.016 265);
   --scroll-thumb: var(--royal);
 
@@ -67,11 +62,6 @@
   --rule: oklch(35% 0.06 262);
   --card-shadow: 0 1px 2px oklch(10% 0.03 260 / 0.4), 0 22px 56px -20px oklch(8% 0.03 260 / 0.75);
 
-  --logo-letters: var(--sky-white);
-  --logo-it: var(--sky);
-  --logo-arc-high: var(--sky-white);
-  --logo-arc-low: var(--sky);
-
   --scroll-track: oklch(27% 0.06 261);
   --scroll-thumb: var(--sky);
 
@@ -91,10 +81,6 @@
     --accent-soft: oklch(36% 0.09 265);
     --rule: oklch(35% 0.06 262);
     --card-shadow: 0 1px 2px oklch(10% 0.03 260 / 0.4), 0 22px 56px -20px oklch(8% 0.03 260 / 0.75);
-    --logo-letters: var(--sky-white);
-    --logo-it: var(--sky);
-    --logo-arc-high: var(--sky-white);
-    --logo-arc-low: var(--sky);
     --scroll-track: oklch(27% 0.06 261);
     --scroll-thumb: var(--sky);
     color-scheme: dark;

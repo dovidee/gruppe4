@@ -33,14 +33,6 @@ Convert the OTFs to WOFF2 before shipping. Same files, about a third the weight.
 
 ## Files
 
-Vector, use these wherever possible:
-
-- `resonansit-logo.svg` for light backgrounds
-- `resonansit-logo-white.svg` for Marine backgrounds
-- `resonansit-icon.svg`, `resonansit-icon-white.svg`
-
-Real outlines, not embedded fonts. They render identically anywhere.
-
 Raster: `resonansit-logo.png` / `-white` / `-dark`;
 `resonansit-icon.png` / `-navy` / `-white` at 1024px;
 `resonansit-icon-app-navy.png` / `-app-white.png` at 512px.
