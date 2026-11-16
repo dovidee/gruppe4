@@ -57,7 +57,7 @@ export const project = defineType({
       title: 'Kort beskrivelse',
       type: 'text',
       rows: 2,
-      description: 'Én setning, skrevet for noen som ikke tok faget.',
+      description: 'En setning, skrevet for noen som ikke tok faget.',
     }),
     defineField({name: 'summaryEn', title: 'Kort beskrivelse, engelsk', type: 'text', rows: 2}),
     defineField({
@@ -72,7 +72,7 @@ export const project = defineType({
       title: 'Laget av',
       type: 'array',
       description:
-        'Én rad per medlem, med lenke til sin egen versjon av koden. Flere grupper som har laget samme oppgave samles i ett prosjekt.',
+        'En rad per medlem, med lenke til sin egen versjon av koden. Flere grupper som har laget samme oppgave samles i ett prosjekt.',
       of: [
         defineArrayMember({
           type: 'object',

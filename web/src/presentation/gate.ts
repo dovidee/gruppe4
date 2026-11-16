@@ -71,6 +71,12 @@ export async function isLive() {
 }
 
 export async function canViewQuiz(presenterCookie: string | undefined) {
+  // `next dev` only: the quiz is open, so working on it needs no secret and no
+  // sign-in. A build (Vercel, `next start`) always runs as "production" and
+  // never takes this path.
+  if (process.env.NODE_ENV === "development") {
+    return true;
+  }
   return isPresenter(presenterCookie) || (await isLive());
 }
 

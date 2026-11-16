@@ -84,7 +84,6 @@ const no = {
   quizTitle: "Quiz",
   standbyHeading: "Straks i gang",
   standbyLede: "Quizen åpner snart. Bli på denne siden, så starter den av seg selv.",
-  quizPlaceholder: "Quizen kommer her.",
 
   presenterTitle: "Presentatør",
   presenterChecking: "Sjekker tilgang …",
@@ -181,7 +180,6 @@ const en: Dictionary = {
   quizTitle: "Quiz",
   standbyHeading: "Starting soon",
   standbyLede: "The quiz opens shortly. Stay on this page and it will start by itself.",
-  quizPlaceholder: "The quiz goes here.",
 
   presenterTitle: "Presenter",
   presenterChecking: "Checking access …",
