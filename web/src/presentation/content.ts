@@ -27,6 +27,8 @@ export type Formation = {
   summary: string;
   gain: number;
   risk: number;
+  // What this choice cost or gave, shown in the review after the match.
+  lesson: string;
   spots: readonly Spot[];
 };
 
@@ -41,24 +43,22 @@ export type Plan = {
   // Bar lengths on the choice card, 0 to 1.
   gainBar: number;
   riskBar: number;
+  lesson: string;
 };
 
-export type Move = "tuck" | "widen" | "push" | "drop" | "hold";
+export type Move = "tuck" | "widen" | "push" | "drop";
+// What the opponent is doing right now.
+export type Threat = "middle" | "wide" | "forward" | "back";
 
-export type QuizOption = {
-  label: string;
-  score: number;
-  you: Move;
-  they: Move;
-  feedback: string;
-};
+// What happens when you answer a threat with a move.
+export type Reply = { score: number; next: Threat; feedback: string };
 
-export type QuizRound = {
-  label: string;
+export type ThreatCard = {
   situation: string;
-  // How both teams stand when the situation is put to the coach.
-  start: { you: Move; they: Move };
-  options: QuizOption[];
+  short: string;
+  best: Move;
+  why: string;
+  replies: Record<Move, Reply>;
 };
 
 export type Outcome = { title: string; body: string };
@@ -66,6 +66,19 @@ export type Outcome = { title: string; body: string };
 export type Attribute = { key: string; label: string };
 
 export type Trait = { key: string; label: string; profile?: boolean; implication: string };
+
+// One box in the system diagram. `game` names the step that demonstrates it.
+export type SystemNode = {
+  id: string;
+  icon: string;
+  name: string;
+  sub: string;
+  detail: string;
+  game?: "dashboard" | "sim" | "quiz";
+  href?: string;
+};
+
+export type SystemGroup = { name: string; note: string; nodes: SystemNode[] };
 
 export type DortmundPlayer = {
   id: string;
@@ -81,11 +94,11 @@ export type DortmundPlayer = {
 
 const canadaQatar: MatchCard = {
   id: "can-qat",
-  tab: "1 · Canada–Qatar",
+  tab: "1. Canada–Qatar",
   home: "Canada",
   away: "Qatar",
   score: "6–0",
-  meta: "VM 2026, gruppe B · 18. juni · Vancouver",
+  meta: "VM 2026, gruppe B, 18. juni, Vancouver",
   stats: [
     { label: "Ballbesittelse", home: 79, away: 21, unit: "%" },
     { label: "Skudd", home: 32, away: 2 },
@@ -93,19 +106,19 @@ const canadaQatar: MatchCard = {
   ],
   facts: [
     "Jonathan David scoret hat-trick.",
-    "Ismaël Koné ble båret ut med brukket legg etter 51 minutter.",
-    "Maxime Crépeau sto i mål og fikk ikke ett skudd mot seg.",
+    "Ismael Kone ble båret ut med brukket legg etter 51 minutter.",
+    "Maxime Crepeau sto i mål og fikk ikke ett skudd mot seg.",
   ],
   source: "Tall: EspecialMundial og FIFA.",
 };
 
 const swissBosnia: MatchCard = {
   id: "sui-bih",
-  tab: "3 · Sveits",
+  tab: "3. Sveits",
   home: "Sveits",
   away: "Bosnia",
   score: "4–1",
-  meta: "VM 2026, gruppe B · 18. juni · 0–0 til pause",
+  meta: "VM 2026, gruppe B, 18. juni, 0–0 til pause",
   stats: [
     { label: "Ballbesittelse", home: 62, away: 38, unit: "%" },
     { label: "Skudd", home: 13, away: 5 },
@@ -121,11 +134,11 @@ const swissBosnia: MatchCard = {
 
 const swissCanada: MatchCard = {
   id: "sui-can",
-  tab: "5 · Fasit",
+  tab: "5. Fasit",
   home: "Sveits",
   away: "Canada",
   score: "2–1",
-  meta: "VM 2026, gruppe B · 24. juni · Vancouver",
+  meta: "VM 2026, gruppe B, 24. juni, Vancouver",
   stats: [
     { label: "Ballbesittelse", home: 55, away: 45, unit: "%" },
     { label: "Skudd", home: 6, away: 13 },
@@ -147,6 +160,8 @@ const formations: Formation[] = [
     summary: "Tre brede angripere går på rommet bak backene deres. Bare tre bak.",
     gain: 0.85,
     risk: 0.7,
+    lesson:
+      "3-3-1-3 ga deg tre mann i rommet bak backene deres, men bare tre bak mot to spisser og to tiere.",
     spots: [
       [50, 5, "gk"],
       [28, 20, "def"],
@@ -167,6 +182,7 @@ const formations: Formation[] = [
     summary: "Tetter midten der de er sterkest. Ingen bredde å angripe med.",
     gain: 0.4,
     risk: 0.25,
+    lesson: "Diamanten stengte midten deres, men uten bredde hadde du ingen i rommet bak backene.",
     spots: [
       [50, 5, "gk"],
       [15, 24, "wide"],
@@ -187,6 +203,8 @@ const formations: Formation[] = [
     summary: "Vingbackene gir bredde, og ankeret dekker rommet foran stopperne.",
     gain: 0.65,
     risk: 0.4,
+    lesson:
+      "3-1-4-2 ga bredde fra vingbackene og et anker foran stopperne: balansert mot et smalt lag.",
     spots: [
       [50, 5, "gk"],
       [28, 20, "def"],
@@ -209,6 +227,7 @@ const opponent: Formation = {
   summary: "Smalt lag med to tiere mellom linjene. Bredden kommer fra backene.",
   gain: 0,
   risk: 0,
+  lesson: "",
   spots: [
     [50, 5, "gk"],
     [15, 26, "fb"],
@@ -234,6 +253,8 @@ const plans: Plan[] = [
     counterCounter: 60,
     gainBar: 0.8,
     riskBar: 0.7,
+    lesson:
+      "Høyt press ga mer å vinne, men åpnet rommet bak deg. Det var 60 % sjanse for at de kontret mottrekket.",
   },
   {
     id: "block",
@@ -244,6 +265,7 @@ const plans: Plan[] = [
     counterCounter: 25,
     gainBar: 0.35,
     riskBar: 0.25,
+    lesson: "Lav blokk holdt risikoen nede, men ga deg lite å angripe med.",
   },
   {
     id: "counter",
@@ -254,98 +276,128 @@ const plans: Plan[] = [
     counterCounter: 45,
     gainBar: 0.65,
     riskBar: 0.45,
+    lesson: "Kontring lot dem komme og brukte rommet bak backene deres, uten å åpne ditt eget.",
   },
 ];
 
-const rounds: QuizRound[] = [
-  {
-    label: "1 · Utgangspunkt",
-    start: { you: "hold", they: "hold" },
+const threats: Record<Threat, ThreatCard> = {
+  middle: {
     situation:
-      "De to tierne deres finner rommet mellom kantspillerne og stopperne dine. Hva gjør du?",
-    options: [
-      {
-        label: "Kantene trekker inn og tetter midten",
+      "De spiller gjennom midten: de to tierne finner rommet mellom kantene og stopperne dine.",
+    short: "De gikk gjennom midten",
+    best: "tuck",
+    why: "Tierne lever av rommet mellom linjene. Trekker kantene inn, er det rommet borte.",
+    replies: {
+      tuck: {
         score: 1,
-        you: "tuck",
-        they: "widen",
+        next: "wide",
         feedback:
-          "Rommet til tierne er borte. Men de svarer: backene deres går høyt og bredt på den åpne kanten.",
+          "Rommet til tierne er borte. De svarer: backene deres går høyt og bredt på den åpne kanten.",
       },
-      {
-        label: "Hold formasjonen",
-        score: 0.35,
-        you: "hold",
-        they: "push",
-        feedback: "Tierne får stå fritt mellom linjene, og hele laget deres flytter seg oppover.",
-      },
-      {
-        label: "Flytt hele laget høyere",
-        score: 0.15,
-        you: "push",
-        they: "push",
-        feedback: "Rommet bak deg vokser, og tierne står fortsatt fritt.",
-      },
-    ],
-  },
-  {
-    label: "2 · Deres mottrekk",
-    start: { you: "tuck", they: "widen" },
-    situation: "Nå angriper de langs sidene med backene. Midten din er tett. Hva gjør du?",
-    options: [
-      {
-        label: "Kantene går ut igjen og møter backene",
-        score: 1,
-        you: "widen",
-        they: "tuck",
+      drop: {
+        score: 0.5,
+        next: "forward",
         feedback:
-          "Kanten er dekket igjen. De svarer med å gå tilbake gjennom midten: det er kontre-kontringen.",
+          "Du tetter foran eget mål, men gir fra deg banen. Hele laget deres flytter seg fram.",
       },
-      {
-        label: "Fall dypere med hele laget",
-        score: 0.55,
-        you: "drop",
-        they: "push",
-        feedback: "Du tåler innleggene, men gir fra deg banen og kommer deg ikke ut.",
+      push: {
+        score: 0.25,
+        next: "middle",
+        feedback: "Du presser, men tierne står fritt bak presset. De spiller seg gjennom igjen.",
       },
-      {
-        label: "Bli stående smalt",
+      widen: {
         score: 0.1,
-        you: "hold",
-        they: "widen",
+        next: "middle",
+        feedback: "Midten blir enda åpnere. Tierne får ballen vendt mot mål.",
+      },
+    },
+  },
+  wide: {
+    situation: "De angriper langs sidene: backene deres står høyt og bredt.",
+    short: "De gikk langs sidene",
+    best: "widen",
+    why: "Backene deres er eneste bredde de har. Møter kantene dine dem, er innleggene borte.",
+    replies: {
+      widen: {
+        score: 1,
+        next: "middle",
+        feedback: "Kanten er dekket. De går tilbake gjennom midten: det er kontre-kontringen.",
+      },
+      push: {
+        score: 0.8,
+        next: "back",
+        feedback:
+          "Backene deres står høyt, så du vinner ballen og har rom bak dem. De må løpe hjemover.",
+      },
+      drop: {
+        score: 0.55,
+        next: "forward",
+        feedback: "Du tåler innleggene, men kommer deg ikke ut. De flytter hele laget fram.",
+      },
+      tuck: {
+        score: 0.1,
+        next: "wide",
         feedback: "Backene deres får løpe fritt, og innleggene kommer.",
       },
-    ],
+    },
   },
-  {
-    label: "3 · Ditt valg",
-    start: { you: "hold", they: "push" },
-    situation: "De har kontret mottrekket ditt. Det står 0–0 med ti minutter igjen. Bli eller bytt?",
-    options: [
-      {
-        label: "Hold planen, og gå på rommet bak backene deres",
-        score: 1,
-        you: "push",
-        they: "drop",
-        feedback: "Backene deres står høyt. Du vinner ballen og har rom å løpe i.",
+  forward: {
+    situation: "Hele laget deres har flyttet seg fram og holder deg lavt.",
+    short: "De flyttet hele laget fram",
+    best: "push",
+    why: "Når hele laget deres står høyt, er rommet bak dem størst. Da må du ut.",
+    replies: {
+      push: {
+        score: 0.9,
+        next: "back",
+        feedback: "Du vinner ballen og går i rommet bak dem. De må løpe hjemover.",
       },
-      {
-        label: "Bytt til det tryggeste: alle bak ballen",
+      tuck: {
+        score: 0.55,
+        next: "wide",
+        feedback: "Midten holder, men de flytter ballen ut til backene.",
+      },
+      widen: {
+        score: 0.45,
+        next: "middle",
+        feedback: "Du dekker sidene, og de går gjennom midten i stedet.",
+      },
+      drop: {
+        score: 0.3,
+        next: "forward",
+        feedback: "Du ligger enda lavere, og de blir stående rundt feltet ditt.",
+      },
+    },
+  },
+  back: {
+    situation: "De har falt av og ligger lavt i egen halvdel.",
+    short: "De falt av",
+    best: "push",
+    why: "Et lag som har falt av, skal holdes der. Slipper du presset, kommer de tilbake.",
+    replies: {
+      push: {
+        score: 0.9,
+        next: "middle",
+        feedback: "Du holder dem nede. Når de først kommer ut, er det gjennom midten.",
+      },
+      widen: {
+        score: 0.7,
+        next: "middle",
+        feedback: "Du strekker dem i bredden. De svarer med å spille seg ut gjennom midten.",
+      },
+      tuck: {
         score: 0.5,
-        you: "drop",
-        they: "push",
-        feedback: "Du slipper ikke inn noe, men du skaper heller ingenting.",
+        next: "wide",
+        feedback: "Du står smalt, så de får fred til å gå ut på sidene.",
       },
-      {
-        label: "Alle fram",
-        score: 0.1,
-        you: "push",
-        they: "hold",
-        feedback: "De har fire mann igjen foran et åpent forsvar.",
+      drop: {
+        score: 0.3,
+        next: "forward",
+        feedback: "Du gir dem banen tilbake, og hele laget deres flytter seg fram.",
       },
-    ],
+    },
   },
-];
+};
 
 const attributes: Attribute[] = [
   { key: "finishing", label: "Avslutning" },
@@ -437,7 +489,11 @@ const players: DortmundPlayer[] = [
       { label: "Pris inn", value: "ca. €4,5 mill.", note: "Den billigste av de fire." },
       { label: "Pris ut", value: "gratis", note: "Gikk til Bayern München da kontrakten løp ut." },
       { label: "Tall", value: "74 seriemål", note: "På 131 seriekamper." },
-      { label: "Første sesong", value: "innbytter", note: "Klopp brukte ham mest fra benken, så ble han førstevalg." },
+      {
+        label: "Første sesong",
+        value: "innbytter",
+        note: "Klopp brukte ham mest fra benken, så ble han førstevalg.",
+      },
     ],
     ratings: {
       finishing: { value: 18, note: "74 seriemål på 131 kamper." },
@@ -451,14 +507,14 @@ const players: DortmundPlayer[] = [
   },
   {
     id: "dembele",
-    name: "Dembélé",
+    name: "Dembele",
     years: "2016–17",
     image: "/ikstart/dembele.webp",
     imageWidth: 720,
     imageHeight: 520,
     facts: [
       { label: "Alder ved ankomst", value: "19 år", note: "Fra Rennes sommeren 2016." },
-      { label: "Pris inn", value: "ca. €15 mill.", note: "Etter én sesong i Ligue 1." },
+      { label: "Pris inn", value: "ca. €15 mill.", note: "Etter en sesong i Ligue 1." },
       { label: "Pris ut", value: "€105 mill.", note: "Solgt til Barcelona ett år senere." },
       { label: "Tall", value: "31 målpoeng", note: "10 mål og 21 målgivende på 49 kamper." },
       { label: "Første sesong", value: "starter", note: "Tuchel lot ham spille nesten hver kamp." },
@@ -485,7 +541,11 @@ const players: DortmundPlayer[] = [
       { label: "Pris inn", value: "ca. €20 mill.", note: "Utkjøpsklausul." },
       { label: "Pris ut", value: "ca. €60 mill.", note: "Solgt til Manchester City." },
       { label: "Tall", value: "86 mål", note: "På 89 kamper." },
-      { label: "Første sesong", value: "starter", note: "Rett inn som førstespiss fra første uke." },
+      {
+        label: "Første sesong",
+        value: "starter",
+        note: "Rett inn som førstespiss fra første uke.",
+      },
     ],
     ratings: {
       finishing: { value: 19, note: "86 mål på 89 kamper." },
@@ -544,6 +604,153 @@ const players: DortmundPlayer[] = [
   },
 ];
 
+const systemGroups: SystemGroup[] = [
+  {
+    name: "Inn",
+    note: "finnes allerede",
+    nodes: [
+      {
+        id: "wyscout",
+        icon: "activity",
+        name: "Wyscout",
+        sub: "ca. 1 700 hendelser per kamp",
+        detail:
+          "Hver pasning, duell og gjenvinning i en kamp, med koordinater og tidspunkt. Klubben har full tilgang.",
+      },
+      {
+        id: "app",
+        icon: "phone",
+        name: "Klubbappen",
+        sub: "helse, styrke, posisjon",
+        detail:
+          "Klubbens egen app og database i Supabase, der de registrerer hver spiller. Vi bygger ikke den på nytt, vi legger analysen oppå.",
+      },
+      {
+        id: "gps",
+        icon: "pin",
+        name: "GPS-logger",
+        sub: "også bevegelse uten ball",
+        detail:
+          "Hvor hver spiller er, flere ganger i sekundet. Det er her bevegelsen uten ball finnes.",
+      },
+    ],
+  },
+  {
+    name: "Dataflyt i KNIME",
+    note: "kan overleveres og etterprøves",
+    nodes: [
+      {
+        id: "duckdb",
+        icon: "database",
+        name: "DuckDB",
+        sub: "rålogger blir på laptopen",
+        detail: "Regner på råloggene lokalt, så klubbens database ikke fylles opp.",
+        href: "https://github.com/duckdb/duckdb",
+      },
+      {
+        id: "kloppy",
+        icon: "grid",
+        name: "kloppy",
+        sub: "alle kilder på samme bane",
+        detail:
+          "Legger Wyscout, GPS og klubbdata på de samme banekoordinatene, så de kan sammenlignes.",
+        href: "https://github.com/PySport/kloppy",
+      },
+      {
+        id: "socceraction",
+        icon: "coins",
+        name: "socceraction",
+        sub: "hva hver handling er verdt",
+        detail:
+          "Regner ut hvor mye hver handling øker sjansen for mål, i stedet for å telle pasninger.",
+        href: "https://github.com/ML-KULeuven/socceraction",
+      },
+      {
+        id: "anchor",
+        icon: "scan",
+        name: "Nøkkelpunkter",
+        sub: "komprimer, sil bort støy",
+        detail:
+          "Som ansiktsgjenkjenning: noen få faste punkter beskriver hele bildet. Resten er støy.",
+        game: "sim",
+      },
+      {
+        id: "history",
+        icon: "history",
+        name: "Historikkmodell",
+        sub: "flere sesonger, ikke siste kamp",
+        detail:
+          "Lagets historie og hver spillers egne prestasjoner over flere sesonger. Siste form er ett signal blant mange.",
+      },
+    ],
+  },
+  {
+    name: "Læringsmotor",
+    note: "forsterkende læring",
+    nodes: [
+      {
+        id: "learn",
+        icon: "brain",
+        name: "Lærer av utfall",
+        sub: "prøv, se hva som skjer, juster",
+        detail:
+          "Modellen prøver et trekk i en simulert kamp, ser hva motstanderen gjør, og får poeng for gode utfall. Slik lærer den hva som pleier å skje etter mottrekket ditt.",
+        game: "quiz",
+        href: "https://github.com/DLR-RM/stable-baselines3",
+      },
+      {
+        id: "why",
+        icon: "flask",
+        name: "Hvorfor denne metoden",
+        sub: "lite finjustering, lærer av gamle kamper",
+        detail:
+          "Vi har valgt en metode som trenger lite finjustering og kan lære av gamle kamper om igjen, så vi slipper mye prøving og feiling. Valget er ikke endelig.",
+      },
+      {
+        id: "test",
+        icon: "shield",
+        name: "Test før den brukes",
+        sub: "simulator og alarm",
+        detail:
+          "Hver ny versjon spilles mot en simulator og sammenlignes med den forrige. Blir den dårligere, går en alarm, og den gamle beholdes.",
+        href: "https://github.com/google-research/football",
+      },
+    ],
+  },
+  {
+    name: "Ut",
+    note: "til treneren og klubben",
+    nodes: [
+      {
+        id: "panels",
+        icon: "dashboard",
+        name: "Trenerpanelet",
+        sub: "fire faser, ingen anbefaling",
+        detail:
+          "Hele bildet, mønstrene, åpningene og valgene, alltid i samme rekkefølge. Treneren bestemmer.",
+        game: "dashboard",
+      },
+      {
+        id: "mplsoccer",
+        icon: "ruler",
+        name: "mplsoccer",
+        sub: "banebilder treneren kan lese",
+        detail: "Tegner dataene på en bane, slik treneren er vant til å se spillet.",
+        href: "https://github.com/andrewRowlinson/mplsoccer",
+      },
+      {
+        id: "supabase",
+        icon: "server",
+        name: "Supabase",
+        sub: "bare rene sammendrag tilbake",
+        detail:
+          "Bare de rensede sammendragene går tilbake til klubbens database. Persondata anonymiseres før analysen.",
+        href: "https://github.com/supabase/supabase",
+      },
+    ],
+  },
+];
+
 export const presentation = {
   nav: { back: "Tilbake", next: "Videre", start: "Start", restart: "Prøv et annet oppsett" },
   steps: {
@@ -551,6 +758,7 @@ export const presentation = {
     hook: "Fellen",
     club: "IK Start",
     dortmund: "Dortmund",
+    system: "Systemet",
     dashboard: "Trenerpanelet",
     sim: "Nøkkelpunktene",
     quiz: "Kontringen",
@@ -558,10 +766,10 @@ export const presentation = {
   demoNote: "Demo, oppdiktede data.",
 
   intro: {
-    label: "Prosjekt 2 · Måle og utvikle IK Start-identiteten",
-    title: "Vi lærer IK Starts data å lære",
+    label: "Måle og utvikle IK Start-identiteten",
+    title: "Et system som lærer av hver kamp",
     body: "I dag er du treneren. Du får se det vi så, lese dataene slik treneren skal lese dem, og ta valgene selv.",
-    people: "Paulius, Per Rai, Andre', Benjamin og Kevin",
+    people: "Andre', Benjamin, Kevin, Paulius og Per Rai",
   },
 
   hook: {
@@ -569,7 +777,7 @@ export const presentation = {
     title: "Jeg stolte på siste kamp, og det var en felle",
     matches: { canadaQatar, swissBosnia, swissCanada },
     headlines: {
-      tab: "2 · Overskriftene",
+      tab: "2. Overskriftene",
       intro: "Dette leste alle dagen etter.",
       items: [
         {
@@ -587,25 +795,26 @@ export const presentation = {
       ],
     },
     read: {
-      tab: "4 · Min vurdering",
-      intro: "Jeg sammenlignet bare forsvaret, fordi gode spisser ikke veier opp for et svakt forsvar.",
+      tab: "4. Min vurdering",
+      intro:
+        "Jeg sammenlignet bare forsvaret, fordi gode spisser ikke veier opp for et svakt forsvar.",
       rows: [
         {
           area: "Keeper",
           swiss: "Gregor Kobel, førstekeeper",
-          canada: "Maxime Crépeau, reserve",
+          canada: "Maxime Crepeau, reserve",
           edge: "swiss",
         },
         {
           area: "Forsvar",
           swiss: "Manuel Akanji, den jeg så som trusselen",
-          canada: "Uten Koné foran seg etter beinbruddet",
+          canada: "Uten Kone foran seg etter beinbruddet",
           edge: "swiss",
         },
         {
           area: "Midtbane",
           swiss: "Granit Xhaka styrer tempoet",
-          canada: "Koné ute",
+          canada: "Kone ute",
           edge: "swiss",
         },
         {
@@ -620,18 +829,14 @@ export const presentation = {
     lesson: {
       seen: {
         tab: "Det alle så",
-        points: [
-          "6–0 i forrige kamp",
-          "Hat-trick av Jonathan David",
-          "Hjemmebane i Vancouver",
-        ],
+        points: ["6–0 i forrige kamp", "Hat-trick av Jonathan David", "Hjemmebane i Vancouver"],
       },
       history: {
         tab: "Det historikken sa",
         points: [
           "Sveits har vært samspilt og taktisk sterkt siden EM 2024",
           "Midtbanen sliter ut motstanderen over 90 minutter",
-          "Manzambi hadde allerede avgjort én kamp fra benken",
+          "Manzambi hadde allerede avgjort en kamp fra benken",
         ],
       },
       conclusion: "Siste form er en felle. Historikken viser hvem laget er.",
@@ -640,31 +845,28 @@ export const presentation = {
 
   club: {
     label: "Oppdragsgiver",
-    title: "IK Start vil ha en ung stall som likevel vinner",
+    title: "IK Start vil vinne med en ung stall",
     tiles: [
       { value: "<25", text: "mål for snittalder i A-lagsstallen" },
       { value: "2026", text: "tilbake i Eliteserien, første sesong siden 2020" },
       { value: "0", text: "ansatte i IT, så løsningen må gå av seg selv" },
       { value: "3", text: "AI-prosjekter som henger sammen. Vårt er nummer 2" },
     ],
-    arena: { image: "/ikstart/sor-arena.webp", width: 640, height: 539, caption: "Sør Arena, Kristiansand. Vi får base i møterommet her." },
+    arena: { name: "Sør Arena", caption: "Kristiansand. Vi får base i møterommet her." },
     tech: [
       {
-        name: "Supabase",
-        image: "/ikstart/supabase.webp",
-        width: 640,
-        height: 126,
+        name: "supabase",
+        mark: "bolt",
         text: "Klubbens database: helse, styrke, posisjon og statistikk for hver spiller. De kaller den selv en slags football manager.",
       },
       {
-        name: "Wyscout",
-        image: "/ikstart/wyscout.webp",
-        width: 562,
-        height: 126,
+        name: "wyscout",
+        mark: "wave",
         text: "Hver hendelse i hver kamp, som et punkt på banen. Klubben har full tilgang.",
       },
     ],
-    question: "Hva gjør de mest vellykkede unge lagene annerledes, og hva kan IK Start lære av dem?",
+    question:
+      "Hva gjør de mest vellykkede unge lagene annerledes, og hva kan IK Start lære av dem?",
     stepsLabel: "Klubben har delt spørsmålet i fire steg",
     steps: [
       {
@@ -705,22 +907,80 @@ export const presentation = {
   dortmund: {
     label: "Steg 1 til 3 i praksis",
     title: "Første eksempel: slik bygger Dortmund unge lag",
-    pick: "Velg én til fire spillere og sammenlign dem.",
+    pick: "Velg en til fire spillere og sammenlign dem.",
     ratingsLabel: "Profil i Dortmund-årene, skala 1–20",
-    ratingsNote: "Profilene er vår vurdering, slik de ville stått i klubbens egen football manager.",
+    ratingsNote:
+      "Profilene er vår vurdering, slik de ville stått i klubbens egen football manager.",
     attributes,
     traits,
     players,
+    ui: {
+      select: "Velg",
+      selected: "Valgt",
+      showStats: "Vis tall",
+      hideStats: "Skjul tall",
+      average: "Snitt for de valgte",
+    },
+    archetypeLabel: "Spillertype",
+    // Picked from the attribute the chosen players are strongest in together.
+    archetypes: [
+      {
+        key: "finishing",
+        icon: "target",
+        name: "Målmaskinen",
+        text: "Avslutningen er det som skiller dem ut. Mål er den dyreste egenskapen å kjøpe ferdig.",
+        forClub: "Utvikle spissene selv, og gi dem kamper før de er ferdige.",
+      },
+      {
+        key: "pace",
+        icon: "zap",
+        name: "Bakromsløperen",
+        text: "Farten er fellesnevneren. Den gir rom bak forsvar som står høyt.",
+        forClub: "Fart kan måles tidlig. Let etter den før teknikken er på plass.",
+      },
+      {
+        key: "technique",
+        icon: "wand",
+        name: "Teknikeren",
+        text: "Ballbehandlingen bærer dem. De løser trange situasjoner selv.",
+        forClub: "Teknikk tar år å bygge. Hent den ferdig, og bygg fysikken etterpa.",
+      },
+      {
+        key: "physique",
+        icon: "dumbbell",
+        name: "Kraftpakken",
+        text: "De vinner dueller mot voksne. Fysikken kom tidlig eller ble bygget fort.",
+        forClub: "Vurder biologisk modning, ikke fødselsår. Sen modning er ikke svak fysikk.",
+      },
+      {
+        key: "reading",
+        icon: "eye",
+        name: "Spillforståeren",
+        text: "De leser spillet før det skjer. Det synes i valgene, ikke i farten.",
+        forClub: "Spilleforståelse kan måles i valgene spilleren tar uten ball.",
+      },
+      {
+        key: "workRate",
+        icon: "gauge",
+        name: "Motoren",
+        text: "Arbeidsraten bærer laget. De dekker banen og driver presset.",
+        forClub: "Presspill trenger motorer. Løpskapasitet gir spilletid tidlig.",
+      },
+      {
+        key: "balanced",
+        icon: "layers",
+        name: "Allrounderen",
+        text: "Ingen enkelt egenskap går igjen. Det de deler, er alder, pris og tillit, ikke posisjon eller fysikk.",
+        forClub: "Ikke let etter en type. Let etter unge spillere som får spille med en gang.",
+      },
+    ],
     compare: {
       title: "Fellestrekk",
       question:
         "Går spillestil, taktikk, fysikk eller spillerprofiler igjen i de vellykkede unge lagene?",
-      one: "Én spiller er en historie, ikke et mønster. Velg flere.",
+      one: "En spiller er en historie, ikke et mønster. Velg flere.",
       shared: "Dette har alle de valgte til felles",
       differs: "Dette skiller dem",
-      noProfile:
-        "Ingen felles spillertype. Det som går igjen, er alder, pris og tillit, ikke posisjon eller fysikk.",
-      someProfile: "Her går også en spillerprofil igjen.",
       forClub: "For IK Start",
     },
     academy: {
@@ -743,7 +1003,7 @@ export const presentation = {
     phases: [
       {
         name: "Hele bildet",
-        text: "Alt motstanderen gjorde med ballen i de siste kampene. Hvert punkt er én hendelse.",
+        text: "Alt motstanderen gjorde med ballen i de siste kampene. Hvert punkt er en hendelse.",
       },
       {
         name: "Mønstrene",
@@ -769,71 +1029,162 @@ export const presentation = {
     decided: "Treneren bestemmer. Vi gir ingen fasit og ingen garanti.",
   },
 
+  system: {
+    label: "Slik henger det sammen",
+    title: "Et analyselag oppå det klubben allerede har",
+    intro: "Trykk på en boks for å se hva den gjør.",
+    seeIn: "Du ser det i",
+    github: "Kildekode",
+    groups: systemGroups,
+    loopLabel: "Læringssløyfen: lær på nytt etter hver kamp",
+    loop: [
+      "Samle inn",
+      "Vask og slå sammen",
+      "Modeller historikken",
+      "Vis panelene",
+      "Treneren velger",
+      "Lær på nytt",
+    ],
+  },
+
   sim: {
     label: "Dataene",
     title: "AI-en følger nøkkelpunktene, ikke hvert datapunkt",
-    intro:
-      "En kamp er rundt 1 700 hendelser. Spill av de 90 minuttene, og pek på en spiller for å se hvem spilleren henger sammen med uten ball.",
+    intro: "Start kampen, og pek på en spiller for å se hva som skjer uten ball.",
     start: "Start kampen",
     pause: "Pause",
     resume: "Fortsett",
     again: "Spill av på nytt",
     speed: "Hastighet",
-    modeRaw: "Alle datapunkter",
-    modeKey: "Nøkkelpunkter",
+    modes: [
+      {
+        id: "raw",
+        name: "Alle datapunkter",
+        text: "Hver hendelse som et punkt. Slik ser dataene ut før noen har lest dem.",
+      },
+      {
+        id: "key",
+        name: "Nøkkelpunkter",
+        text: "Hver spiller knyttet til sine nærmeste. Formen på laget, uten støyen.",
+      },
+      {
+        id: "ai",
+        name: "AI-punkter",
+        text: "En vei fra keeper til spiss: de leddene som akkurat nå gir mest rom, tryggest pasning og best bevegelse uten ball.",
+      },
+    ],
     hint: "Pek på en spiller.",
     you: "Laget ditt",
     them: "Motstanderen",
-    nearest: "Nærmeste medspiller",
-    longest: "Lengste lenke",
-    longGap: "Lange gap er lettere å miste ballen i.",
-    support: "Støtte bak",
-    supportYes: "ja, så spilleren kan ta større risiko",
-    supportNo: "nei",
-    farthest: "Lengst fra spillet akkurat nå.",
-    path: "Den gule stripen er stien spilleren har gått de siste minuttene, uten ball.",
-    stats: [
-      { value: "ca. 1 700", text: "hendelser per kamp" },
-      { value: "ca. 400 000", text: "per sesong i Eliteserien" },
-      { value: "3,25 mill.", text: "i Wyscouts åpne datasett" },
-    ],
+    ball: "Ballen",
+    roles: {
+      gk: "Keeper",
+      def: "Stopper",
+      wide: "Kant",
+      mid: "Midtbane",
+      att: "Spiss",
+      fb: "Back",
+      ten: "Tier",
+    },
+    states: {
+      ball: "Har ballen",
+      run: "I løp framover",
+      draws: "Trekker forsvarere på seg",
+      open: "Star i åpent rom",
+      holds: "Holder posisjonen",
+    },
+    metrics: {
+      space: "Rom til nærmeste motstander",
+      pressure: "Motstandere innen 8 m",
+      teammate: "Nærmeste medspiller",
+      lane: "Pasningslinje fra ballfører",
+      laneOpen: "åpen",
+      laneBlocked: "stengt",
+      laneNone: "ingen",
+    },
+    profile: {
+      title: "Spillerens egne tall",
+      pass: "Pasningssikkerhet",
+      scan: "Blikk før mottak",
+      scanUnit: "per 10 s",
+      speed: "Toppfart",
+      duels: "Dueller vunnet",
+    },
+    chainTitle: "Veien AI-en følger akkurat nå",
+    reasons: {
+      start: "starter oppspillet",
+      run: "i løp framover",
+      draws: "trekker forsvarere på seg og åpner rom for andre",
+      open: "står i åpent rom",
+      scan: "ser seg mest rundt før mottak",
+      pass: "tryggest med ballen",
+      end: "lengst framme",
+    },
+    research:
+      "Målene bygger på forskning: blikk før mottak (Jordet), romskaping uten ball (Fernandez og Bornn) og banekontroll (Spearman).",
   },
 
   quiz: {
     label: "Systemet lærer fortløpende",
     title: "Kontrer du dem, kontrer de kontringen",
     setup: "Du valgte",
-    rounds,
-    legend: "Gul: spillerne som flytter seg. Hvit: laget ditt. Rød: motstanderen.",
+    roundLabel: "Situasjon",
+    of: "av",
+    ask: "Hva gjør du?",
+    first: "middle" as Threat,
+    moves: [
+      { id: "tuck" as Move, label: "Trekk kantene inn og tett midten" },
+      { id: "widen" as Move, label: "Send kantene ut og dekk sidene" },
+      { id: "push" as Move, label: "Flytt laget høyere og gå på rommet bak dem" },
+      { id: "drop" as Move, label: "Fall dypere med hele laget" },
+    ],
+    threats,
+    legend:
+      "Stiplet linje: hvor spillerne kom fra. Hvit: laget ditt. Rød: motstanderen. Gul prikk: ballen.",
+    youMoved: "Du",
+    theyMoved: "De svarte",
+    history: "Valgene dine så langt",
     next: "Neste situasjon",
-    finish: "Se utfallet",
+    finish: "Se kampen ut",
     structure: "Strukturell risiko",
     execution: "Gjennomføring",
-    formula: "Utfall = strukturell risiko × gjennomføring",
+    formula: "Utfall = strukturell risiko x gjennomføring",
     outcomes: {
       score: {
-        title: "Dere scorer",
-        body: "Oppsettet tålte kontre-kontringen, og valgene underveis traff. Strukturen gjorde jobben, ikke flaks.",
+        title: "Seier 1-0",
+        body: "Dere scorer. Ballen ligger i målet deres.",
       },
       tie: {
-        title: "Uavgjort",
-        body: "Trygt, men uten gjennombrudd. Systemet skal også vise når en kamp står stille, ikke love seire.",
+        title: "Uavgjort 0-0",
+        body: "Ingen kommer gjennom. Kampen ender uten mål.",
       },
       concede: {
-        title: "Dere slipper inn",
-        body: "Strukturen var for åpen. Gode svar underveis redder ikke et oppsett som gir fra seg rommet dataene advarte om.",
+        title: "Tap 0-1",
+        body: "De scorer. Ballen ligger i målet ditt.",
       },
     } satisfies Record<string, Outcome>,
-    closing: "Det er dette systemet skal gjøre for IK Start: vise hva motstanderen pleier å gjøre etter mottrekket ditt.",
-    toolsLabel: "Verktøyene bak",
-    tools: [
-      { name: "kloppy", href: "https://github.com/PySport/kloppy" },
-      { name: "socceraction", href: "https://github.com/ML-KULeuven/socceraction" },
-      { name: "mplsoccer", href: "https://github.com/andrewRowlinson/mplsoccer" },
-      { name: "DuckDB", href: "https://github.com/duckdb/duckdb" },
-      { name: "KNIME", href: "https://github.com/knime/knime-core" },
-      { name: "Supabase", href: "https://github.com/supabase/supabase" },
-    ],
+    review: {
+      title: "Dette skjedde",
+      setup: "Oppsettet ditt",
+      answers: "Situasjon for situasjon",
+      you: "Du valgte",
+      better: "Bedre valg",
+      why: "Hvorfor",
+      good: "Riktig lest",
+      okay: "Halvveis",
+      bad: "Feil lest",
+      causes: {
+        risky:
+          "Oppsettet var for åpent. Gode svar underveis redder ikke en struktur som gir fra seg rommet dataene advarte om.",
+        thin: "Oppsettet ga for lite å angripe med. Det er trygt, men da ender kampen uavgjort.",
+        misread:
+          "Du leste motstanderen feil underveis. Se hva som hadde vært bedre i hver situasjon.",
+        sound:
+          "Oppsettet tålte kontre-kontringen, og du leste trekkene deres riktig. Strukturen gjorde jobben, ikke flaks.",
+      },
+    },
+    closing:
+      "Det er dette systemet skal gjøre for IK Start: vise hva motstanderen pleier å gjøre etter mottrekket ditt.",
   },
 };
 

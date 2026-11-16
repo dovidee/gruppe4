@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { PresentationContent } from "@/presentation/content";
 import { PitchCanvas } from "./PitchCanvas";
 import {
+  drawBall,
   drawPitch,
   drawPlayer,
   lineUp,
@@ -59,6 +60,34 @@ const PATTERNS: Point[][] = [
 ];
 
 // The space left behind the fullbacks once they have gone forward.
+// Where the ball goes in each phase: their build-up through the middle, then
+// your counter into the space behind their left back.
+const BALL_PATHS: Point[][] = [
+  [{ x: 50, y: 50 }],
+  PATTERNS[0],
+  [
+    { x: 42, y: 26 },
+    { x: 38, y: 40 },
+    { x: 24, y: 62 },
+    { x: 14, y: 84 },
+  ],
+  [{ x: 50, y: 50 }],
+];
+const BALL_LOOP_MS = 4200;
+
+// Position along a path of points, 0 to 1, at even speed per leg.
+function along(path: Point[], t: number): Point {
+  if (path.length === 1) {
+    return path[0];
+  }
+  const legs = path.length - 1;
+  const leg = Math.min(legs - 1, Math.floor(t * legs));
+  const local = t * legs - leg;
+  const a = path[leg];
+  const b = path[leg + 1];
+  return { x: a.x + (b.x - a.x) * local, y: a.y + (b.y - a.y) * local };
+}
+
 const OPENINGS = [
   { x: 2, y: 96, width: 26, height: 30 },
   { x: 72, y: 96, width: 26, height: 30 },
@@ -95,8 +124,13 @@ export function Dashboard({ content, demoNote, choice, onChoice, reached, onReac
     }
   };
 
-  const draw = (ctx: CanvasRenderingContext2D, view: View) => {
+  const draw = (ctx: CanvasRenderingContext2D, view: View, now: number) => {
     drawPitch(ctx, view);
+    // Holds a moment at the end of each run before it starts again.
+    const ball = along(
+      BALL_PATHS[phase],
+      Math.min(1, ((now % BALL_LOOP_MS) / BALL_LOOP_MS) * 1.25),
+    );
 
     if (phase === 0) {
       ctx.fillStyle = MUTED;
@@ -108,6 +142,7 @@ export function Dashboard({ content, demoNote, choice, onChoice, reached, onReac
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      drawBall(ctx, view, ball);
       return;
     }
 
@@ -154,6 +189,7 @@ export function Dashboard({ content, demoNote, choice, onChoice, reached, onReac
         drawPlayer(ctx, view, player, WHITE);
       }
     }
+    drawBall(ctx, view, ball);
   };
 
   const current = content.phases[phase];
@@ -174,7 +210,7 @@ export function Dashboard({ content, demoNote, choice, onChoice, reached, onReac
             disabled={i > reached + 1}
             onClick={() => go(i)}
           >
-            Fase {i + 1} · {item.name}
+            Fase {i + 1}: {item.name}
           </button>
         ))}
       </div>
@@ -186,50 +222,54 @@ export function Dashboard({ content, demoNote, choice, onChoice, reached, onReac
           {phase < LAST_PHASE ? (
             <>
               <button type="button" className={styles.button} onClick={() => go(phase + 1)}>
-                Fase {phase + 2} · {content.phases[phase + 1].name}
+                Fase {phase + 2}: {content.phases[phase + 1].name}
               </button>
               <p className={styles.note}>{content.lockedNote}</p>
             </>
           ) : (
             <>
               <p className={styles.compareHead}>{content.formationLabel}</p>
-              {content.formations.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={styles.card}
-                  aria-pressed={choice.formation === item.id}
-                  onClick={() => onChoice({ ...choice, formation: item.id })}
-                >
-                  <span className={styles.cardName}>{item.name}</span>
-                  <span className={styles.cardText}>{item.summary}</span>
-                </button>
-              ))}
+              <div className={styles.cards3}>
+                {content.formations.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={styles.card}
+                    aria-pressed={choice.formation === item.id}
+                    onClick={() => onChoice({ ...choice, formation: item.id })}
+                  >
+                    <span className={styles.cardName}>{item.name}</span>
+                    <span className={styles.cardText}>{item.summary}</span>
+                  </button>
+                ))}
+              </div>
 
               <p className={styles.compareHead}>{content.planLabel}</p>
-              {content.plans.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={styles.card}
-                  aria-pressed={choice.plan === item.id}
-                  onClick={() => onChoice({ ...choice, plan: item.id })}
-                >
-                  <span className={styles.cardName}>{item.name}</span>
-                  <span className={styles.cardText}>{item.summary}</span>
-                  <span className={styles.bar}>
-                    {content.gain}
-                    <i className={styles.barGain} style={{ width: `${item.gainBar * 100}%` }} />
-                  </span>
-                  <span className={styles.bar}>
-                    {content.risk}
-                    <i className={styles.barRisk} style={{ width: `${item.riskBar * 100}%` }} />
-                  </span>
-                  <span className={styles.percent}>
-                    {content.counterCounter}: <b>{item.counterCounter} %</b>
-                  </span>
-                </button>
-              ))}
+              <div className={styles.cards3}>
+                {content.plans.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={styles.card}
+                    aria-pressed={choice.plan === item.id}
+                    onClick={() => onChoice({ ...choice, plan: item.id })}
+                  >
+                    <span className={styles.cardName}>{item.name}</span>
+                    <span className={styles.cardText}>{item.summary}</span>
+                    <span className={styles.bar}>
+                      {content.gain}
+                      <i className={styles.barGain} style={{ width: `${item.gainBar * 100}%` }} />
+                    </span>
+                    <span className={styles.bar}>
+                      {content.risk}
+                      <i className={styles.barRisk} style={{ width: `${item.riskBar * 100}%` }} />
+                    </span>
+                    <span className={styles.percent}>
+                      {content.counterCounter}: <b>{item.counterCounter} %</b>
+                    </span>
+                  </button>
+                ))}
+              </div>
               <p className={`${styles.strong} ${styles.accent}`}>{content.decided}</p>
             </>
           )}

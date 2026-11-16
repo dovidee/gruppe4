@@ -2,16 +2,41 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import type { IconType } from "react-icons";
+import {
+  LuChevronDown,
+  LuChevronUp,
+  LuDumbbell,
+  LuEye,
+  LuGauge,
+  LuLayers,
+  LuTarget,
+  LuWandSparkles,
+  LuZap,
+} from "react-icons/lu";
 import type { PresentationContent } from "@/presentation/content";
 import styles from "./deck.module.css";
 
 const MAX_RATING = 20;
+// Below this gap between the strongest and weakest shared attribute, a group
+// has no one thing in common and counts as all-round.
+const BALANCED_SPREAD = 2.5;
+
+const ICONS: Record<string, IconType> = {
+  target: LuTarget,
+  zap: LuZap,
+  wand: LuWandSparkles,
+  dumbbell: LuDumbbell,
+  eye: LuEye,
+  gauge: LuGauge,
+  layers: LuLayers,
+};
 
 export function Dortmund({ content }: { content: PresentationContent["dortmund"] }) {
-  const { players, attributes, traits, compare } = content;
+  const { players, attributes, traits, compare, ui } = content;
   const [picked, setPicked] = useState<string[]>([]);
-  // The stat row whose explanation is showing, as "player:row".
-  const [open, setOpen] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
   const toggle = (id: string) =>
     setPicked((current) =>
@@ -19,163 +44,199 @@ export function Dortmund({ content }: { content: PresentationContent["dortmund"]
     );
 
   const chosen = players.filter((player) => picked.includes(player.id));
+  const open = players.find((player) => player.id === openId);
   const shared = traits.filter((trait) => chosen.every((p) => p.traits.includes(trait.key)));
-  const differing = traits.filter(
-    (trait) => !shared.includes(trait) && chosen.some((p) => p.traits.includes(trait.key)),
-  );
+
+  // The archetype is the attribute the chosen players are strongest in together.
+  const averages = attributes.map((attribute) => ({
+    key: attribute.key,
+    value:
+      chosen.reduce((sum, p) => sum + p.ratings[attribute.key].value, 0) / (chosen.length || 1),
+  }));
+  const top = averages.reduce((best, item) => (item.value > best.value ? item : best), averages[0]);
+  const spread = top.value - Math.min(...averages.map((item) => item.value));
+  const archetypeKey = chosen.length > 1 && spread < BALANCED_SPREAD ? "balanced" : top.key;
+  const archetype = content.archetypes.find((item) => item.key === archetypeKey);
+  const ArchetypeIcon = archetype ? ICONS[archetype.icon] : LuLayers;
+
+  const noteProps = (text: string) => ({
+    onPointerEnter: () => setNote(text),
+    onPointerLeave: () => setNote(null),
+    onFocus: () => setNote(text),
+    onClick: () => setNote(text),
+  });
 
   return (
     <section className={styles.step}>
       <p className={styles.label}>{content.label}</p>
       <h1 className={styles.title}>{content.title}</h1>
-      <p className={styles.text}>{content.pick}</p>
-
-      <div className={styles.players}>
-        {players.map((player) => {
-          const isPicked = picked.includes(player.id);
-          const note = (key: string) => `${player.id}:${key}`;
-          const openNote =
-            player.facts.find((fact) => open === note(fact.label))?.note ??
-            attributes
-              .filter((attribute) => open === note(attribute.key))
-              .map((attribute) => player.ratings[attribute.key].note)[0];
-
-          const row = (key: string, label: string, value: string, rating?: number) => (
-            <button
-              key={key}
-              type="button"
-              className={`${styles.row} ${open === note(key) ? styles.rowOpen : ""}`}
-              onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(note(key))}
-              onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(null)}
-              onFocus={() => setOpen(note(key))}
-              onClick={() => setOpen(note(key))}
-            >
-              <span className={styles.rowLabel}>{label}</span>
-              <span className={styles.rowValue}>{value}</span>
-              {rating !== undefined && (
-                <span className={styles.meter} aria-hidden="true">
-                  <span style={{ width: `${(rating / MAX_RATING) * 100}%` }} />
-                </span>
-              )}
-            </button>
-          );
-
-          return (
-            <article
-              key={player.id}
-              className={`${styles.player} ${isPicked ? styles.playerPicked : ""}`}
-            >
-              <div className={styles.photo}>
-                <Image
-                  src={player.image}
-                  width={player.imageWidth}
-                  height={player.imageHeight}
-                  sizes="240px"
-                  alt=""
-                />
-              </div>
-              <h2 className={styles.playerName}>
-                {player.name} <span>{player.years}</span>
-              </h2>
-              <div className={styles.rows}>
-                {player.facts.map((fact) => row(fact.label, fact.label, fact.value))}
-              </div>
-              <p className={styles.compareHead}>{content.ratingsLabel}</p>
-              <div className={styles.rows}>
-                {attributes.map((attribute) =>
-                  row(
-                    attribute.key,
-                    attribute.label,
-                    String(player.ratings[attribute.key].value),
-                    player.ratings[attribute.key].value,
-                  ),
-                )}
-              </div>
-              <p className={styles.rowNote} aria-live="polite">
-                {openNote}
-              </p>
-              <button
-                type="button"
-                className={`${styles.button} ${isPicked ? "" : styles.ghost}`}
-                aria-pressed={isPicked}
-                onClick={() => toggle(player.id)}
-              >
-                {isPicked ? "Valgt" : "Sammenlign"}
-              </button>
-            </article>
-          );
-        })}
-      </div>
-      <p className={styles.note}>{content.ratingsNote}</p>
 
       <div className={styles.split}>
-        <div className={styles.panel}>
-          <p className={styles.label}>{compare.title}</p>
-          <p className={styles.strong}>{compare.question}</p>
-          {chosen.length < 2 ? (
-            <p className={styles.text}>{chosen.length === 1 ? compare.one : content.pick}</p>
+        <div className={styles.stack}>
+          <div className={styles.squad}>
+            {players.map((player) => {
+              const isPicked = picked.includes(player.id);
+              const isOpen = openId === player.id;
+              return (
+                <div
+                  key={player.id}
+                  className={`${styles.squadCard} ${isPicked ? styles.playerPicked : ""}`}
+                >
+                  <button
+                    type="button"
+                    className={styles.photoButton}
+                    aria-pressed={isPicked}
+                    aria-label={`${player.name}: ${isPicked ? ui.selected : ui.select}`}
+                    onClick={() => toggle(player.id)}
+                  >
+                    <Image
+                      src={player.image}
+                      width={player.imageWidth}
+                      height={player.imageHeight}
+                      sizes="200px"
+                      alt=""
+                    />
+                  </button>
+                  <p className={styles.playerName}>
+                    {player.name} <span>{player.years}</span>
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.expand}
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenId(isOpen ? null : player.id)}
+                  >
+                    {isOpen ? ui.hideStats : ui.showStats}
+                    {isOpen ? (
+                      <LuChevronUp aria-hidden="true" />
+                    ) : (
+                      <LuChevronDown aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className={styles.note}>{content.pick}</p>
+
+          {open ? (
+            <div className={styles.panel}>
+              <div className={styles.grid2}>
+                <div className={styles.rows}>
+                  {open.facts.map((fact) => (
+                    <button
+                      key={fact.label}
+                      type="button"
+                      className={styles.row}
+                      {...noteProps(fact.note)}
+                    >
+                      <span className={styles.rowLabel}>{fact.label}</span>
+                      <span className={styles.rowValue}>{fact.value}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.rows}>
+                  {attributes.map((attribute) => {
+                    const rating = open.ratings[attribute.key];
+                    return (
+                      <button
+                        key={attribute.key}
+                        type="button"
+                        className={styles.row}
+                        {...noteProps(rating.note)}
+                      >
+                        <span className={styles.rowLabel}>{attribute.label}</span>
+                        <span className={styles.rowValue}>{rating.value}</span>
+                        <span className={styles.meter} aria-hidden="true">
+                          <span style={{ width: `${(rating.value / MAX_RATING) * 100}%` }} />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className={styles.rowNote} aria-live="polite">
+                {note ?? content.ratingsNote}
+              </p>
+            </div>
           ) : (
-            <>
-              <p className={styles.compareHead}>{compare.shared}</p>
-              <ul className={styles.traits}>
-                {shared.map((trait) => (
-                  <li key={trait.key} className={styles.traitShared}>
-                    {trait.label}
-                  </li>
+            <div className={styles.panel}>
+              <p className={styles.label}>{content.academy.title}</p>
+              <ul className={styles.list}>
+                {content.academy.items.map((item) => (
+                  <li key={item}>{item}</li>
                 ))}
               </ul>
-              <p className={styles.strong}>
-                {shared.some((trait) => trait.profile) ? compare.someProfile : compare.noProfile}
-              </p>
-              {differing.length > 0 && (
-                <>
-                  <p className={styles.compareHead}>{compare.differs}</p>
-                  <ul className={styles.traits}>
-                    {differing.map((trait) => (
-                      <li key={trait.key} className={styles.traitOther}>
-                        {trait.label}:{" "}
-                        {chosen
-                          .filter((p) => p.traits.includes(trait.key))
-                          .map((p) => p.name)
-                          .join(", ")}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </>
+              <p className={styles.note}>{content.money}</p>
+            </div>
           )}
         </div>
 
         <div className={styles.stack}>
-          {chosen.length >= 2 && (
+          <div className={styles.panel}>
+            <p className={styles.strong}>{compare.question}</p>
+            {chosen.length === 0 || !archetype ? (
+              <p className={styles.text}>{content.pick}</p>
+            ) : (
+              <>
+                <div className={styles.archetype}>
+                  <ArchetypeIcon aria-hidden="true" />
+                  <div>
+                    <p className={styles.compareHead}>{content.archetypeLabel}</p>
+                    <p className={styles.archetypeName}>{archetype.name}</p>
+                    <p className={styles.tileText}>{archetype.text}</p>
+                  </div>
+                </div>
+                {chosen.length === 1 ? (
+                  <p className={styles.note}>{compare.one}</p>
+                ) : (
+                  <>
+                    <p className={styles.compareHead}>{compare.shared}</p>
+                    <ul className={styles.traits}>
+                      {shared.map((trait) => (
+                        <li key={trait.key} className={styles.traitShared}>
+                          {trait.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+
+          {chosen.length > 0 && archetype && (
             <>
               <div className={`${styles.panel} ${styles.panelYellow}`}>
                 <p className={styles.strong}>{compare.forClub}</p>
                 <ul className={styles.list}>
-                  {shared.map((trait) => (
-                    <li key={trait.key}>{trait.implication}</li>
-                  ))}
+                  <li>{archetype.forClub}</li>
+                  {chosen.length > 1 &&
+                    shared
+                      .filter((trait) => !trait.profile)
+                      .slice(0, 2)
+                      .map((trait) => <li key={trait.key}>{trait.implication}</li>)}
                 </ul>
               </div>
-              <div className={styles.panel}>
+              <div className={styles.panel} style={{ gap: 6 }}>
                 {attributes.map((attribute) => {
-                  const top = Math.max(...chosen.map((p) => p.ratings[attribute.key].value));
+                  const best = Math.max(...chosen.map((p) => p.ratings[attribute.key].value));
                   return (
-                    <div key={attribute.key} className={styles.stack} style={{ gap: 4 }}>
-                      <p className={styles.compareHead}>{attribute.label}</p>
+                    <div key={attribute.key} className={styles.versus}>
+                      <span className={styles.rowLabel}>{attribute.label}</span>
                       {chosen.map((p) => {
                         const value = p.ratings[attribute.key].value;
                         return (
-                          <div key={p.id} className={styles.compareRow}>
-                            <span>{p.name}</span>
+                          <span key={p.id} className={styles.versusCell} title={p.name}>
                             <span
-                              className={`${styles.meter} ${value === top ? styles.meterTop : ""}`}
+                              className={`${styles.meter} ${value === best ? styles.meterTop : ""}`}
                             >
                               <span style={{ width: `${(value / MAX_RATING) * 100}%` }} />
                             </span>
-                            <span className={styles.rowValue}>{value}</span>
-                          </div>
+                            <small>
+                              {p.name.slice(0, 3)} {value}
+                            </small>
+                          </span>
                         );
                       })}
                     </div>
@@ -184,15 +245,6 @@ export function Dortmund({ content }: { content: PresentationContent["dortmund"]
               </div>
             </>
           )}
-          <div className={styles.panel}>
-            <p className={styles.label}>{content.academy.title}</p>
-            <ul className={styles.list}>
-              {content.academy.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <p className={styles.note}>{content.money}</p>
-          </div>
         </div>
       </div>
     </section>

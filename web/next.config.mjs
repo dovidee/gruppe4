@@ -22,6 +22,10 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // `next dev` only serves its scripts to the hostname it was started with
+  // (localhost). Without this, opening http://127.0.0.1:3000 loads the page
+  // but none of its JavaScript, so nothing on it can be clicked.
+  allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

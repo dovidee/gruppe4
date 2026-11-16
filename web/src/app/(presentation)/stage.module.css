@@ -31,6 +31,12 @@ body:has(.stage) {
   background: #0d0d0d;
 }
 
+/* The page scrollbar in the deck's yellow instead of the site's blue. */
+html:root:has(.stage) {
+  --scroll-track: #0d0d0d;
+  --scroll-thumb: #ffd200;
+}
+
 .deck {
   margin: 0;
   color: var(--pres-muted);

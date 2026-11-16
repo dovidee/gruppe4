@@ -8,9 +8,10 @@ import { type Choice, Dashboard } from "./Dashboard";
 import { Dortmund } from "./Dortmund";
 import { Hook } from "./Hook";
 import { MatchSim } from "./MatchSim";
+import { System } from "./System";
 import styles from "./deck.module.css";
 
-const STEPS = ["intro", "hook", "club", "dortmund", "dashboard", "sim", "quiz"] as const;
+const STEPS = ["intro", "hook", "club", "dortmund", "system", "dashboard", "sim", "quiz"] as const;
 const DASHBOARD = STEPS.indexOf("dashboard");
 
 // The whole presentation as one flow: the story first, then the three games.
@@ -65,6 +66,7 @@ export function Presentation({ content }: { content: PresentationContent }) {
       {name === "hook" && <Hook content={content.hook} />}
       {name === "club" && <Club content={content.club} />}
       {name === "dortmund" && <Dortmund content={content.dortmund} />}
+      {name === "system" && <System content={content.system} stepNames={content.steps} />}
       {name === "dashboard" && (
         <Dashboard
           content={content.dashboard}
@@ -110,7 +112,7 @@ export function Presentation({ content }: { content: PresentationContent }) {
           {content.nav.back}
         </button>
         <span className={styles.progress}>
-          {step + 1} / {STEPS.length} · {content.steps[name]}
+          {step + 1} / {STEPS.length}: {content.steps[name]}
         </span>
         <button
           type="button"
