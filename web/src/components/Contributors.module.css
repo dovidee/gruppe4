@@ -17,13 +17,23 @@
   gap: 10px;
 }
 
+/* A chip never grows wider than its container; long name lists wrap inside it. */
+.list > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .person {
   position: relative;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+  max-width: 100%;
   padding: 6px 16px 6px 6px;
-  border-radius: 999px;
+  /* Half the one-line height: a pill on one line, a rounded box once a long
+     list of names wraps under the faces. */
+  border-radius: 25px;
   overflow: hidden;
   background: var(--surface-2);
   border: 1px solid var(--rule);
@@ -61,6 +71,7 @@ a.person:focus-visible::before {
 
 .faces {
   position: relative;
+  flex: none;
   display: flex;
 }
 
@@ -91,12 +102,22 @@ a.person:focus-visible .face {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-.name {
+.byline {
   position: relative;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.name {
+  min-width: 0;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
 .github {
-  position: relative;
+  flex: none;
   font-size: 18px;
 }

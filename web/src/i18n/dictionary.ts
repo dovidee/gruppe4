@@ -19,7 +19,7 @@ const no = {
   captionsLabel: "Norsk",
 
   partnersLead: "I samarbeid med",
-  partnersFallback: ["Universitetet i Agder", "Sør-Tre"],
+  partnersFallback: ["Universitetet i Agder", "Sør-Tre", "IK Start"],
 
   membersLede: "Vi utfordrer hverandres ideer for å komme frem til de beste løsningene.",
   skillCan: "Kan",
@@ -115,7 +115,7 @@ const en: Dictionary = {
   captionsLabel: "Norwegian",
 
   partnersLead: "In partnership with",
-  partnersFallback: ["University of Agder", "Sør-Tre"],
+  partnersFallback: ["University of Agder", "Sør-Tre", "IK Start"],
 
   membersLede: "We challenge each other's ideas to arrive at the best solutions.",
   skillCan: "Knows",

@@ -83,6 +83,13 @@ function toSubmission(source: Record<string, unknown>): Submission {
   };
 }
 
+// Discord renders markdown in embed fields, so a visitor could post masked
+// links ([text](url)), headings or spoilers into the channel. A backslash before
+// every markdown character makes Discord show the text as typed.
+function escapeMarkdown(value: string) {
+  return value.replace(/[\\`*_~|>#[\]()<-]/g, "\\$&");
+}
+
 function truncate(value: string) {
   return value.length > DISCORD_FIELD_LIMIT
     ? `${value.slice(0, DISCORD_FIELD_LIMIT - 1)}…`
@@ -120,9 +127,9 @@ async function sendToDiscord(submission: Submission) {
           title: "Noen har sendt en melding",
           color: DISCORD_EMBED_COLOR,
           fields: [
-            { name: "Navn", value: truncate(submission.name), inline: true },
-            { name: "E-post", value: truncate(submission.email), inline: true },
-            { name: "Melding", value: truncate(submission.message) },
+            { name: "Navn", value: truncate(escapeMarkdown(submission.name)), inline: true },
+            { name: "E-post", value: truncate(escapeMarkdown(submission.email)), inline: true },
+            { name: "Melding", value: truncate(escapeMarkdown(submission.message)) },
           ],
           timestamp: new Date().toISOString(),
         },

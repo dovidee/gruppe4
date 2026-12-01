@@ -48,6 +48,12 @@
     filter 450ms var(--ease-out);
 }
 
+/* Square-cornered badge, like the IK Start deck. */
+.name[data-fill] {
+  padding: 0.14em 0.4em;
+  background: var(--brand-fill);
+}
+
 .row[data-phase="out"] .name {
   transform: scale(0.55);
   opacity: 0;

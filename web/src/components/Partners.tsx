@@ -6,11 +6,16 @@ import styles from "./Partners.module.css";
 const INTERVAL_MS = 4000;
 const SWAP_MS = 450;
 
-// Brand colours, matched on the partner's name. Anything else uses the ink colour.
-const BRAND_COLOURS: Record<string, string> = {
-  "universitetet i agder": "oklch(53% 0.207 22.3)", // #C8102E
-  "university of agder": "oklch(53% 0.207 22.3)",
-  "sør-tre": "oklch(62.1% 0.22 25.5)", // #EE3539
+// Brand colours, matched on the partner's name. Anything else uses the ink
+// colour. A brand with a fill is set as dark text on a badge in that colour,
+// for brand colours too light to read as text on the light theme.
+type Brand = { ink: string; fill?: string };
+const BRANDS: Record<string, Brand> = {
+  "universitetet i agder": { ink: "oklch(53% 0.207 22.3)" }, // #C8102E
+  "university of agder": { ink: "oklch(53% 0.207 22.3)" },
+  "sør-tre": { ink: "oklch(62.1% 0.22 25.5)" }, // #EE3539
+  // The yellow and near-black of the IK Start deck (#FFD200 on #0D0D0D).
+  "ik start": { ink: "oklch(15.9% 0 0)", fill: "oklch(87.7% 0.18 93.1)" },
 };
 
 type PartnersProps = {
@@ -76,20 +81,25 @@ export function Partners({ lead, names }: PartnersProps) {
         {lead}
       </h2>
       <ul className={styles.row} data-phase={phase}>
-        {names.map((name, i) => (
-          <li
-            key={name}
-            className={styles.name}
-            style={
-              {
-                order: (i - offset + names.length) % names.length,
-                "--brand": BRAND_COLOURS[name.trim().toLowerCase()] ?? "var(--ink)",
-              } as CSSProperties
-            }
-          >
-            {name}
-          </li>
-        ))}
+        {names.map((name, i) => {
+          const brand = BRANDS[name.trim().toLowerCase()];
+          return (
+            <li
+              key={name}
+              className={styles.name}
+              data-fill={brand?.fill ? "" : undefined}
+              style={
+                {
+                  order: (i - offset + names.length) % names.length,
+                  "--brand": brand?.ink ?? "var(--ink)",
+                  "--brand-fill": brand?.fill,
+                } as CSSProperties
+              }
+            >
+              {name}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
