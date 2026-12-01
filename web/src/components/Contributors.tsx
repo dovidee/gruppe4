@@ -58,7 +58,11 @@ export function Contributors({ contributors, locale }: ContributorsProps) {
                   </span>
                 ))}
               </span>
-              <span className={styles.name}>{firstNames}</span>
+              {/* Names and icon wrap together, under the faces, when the row is too narrow. */}
+              <span className={styles.byline}>
+                <span className={styles.name}>{firstNames}</span>
+                {url && <SiGithub className={styles.github} aria-hidden />}
+              </span>
             </>
           );
           return (
@@ -77,7 +81,6 @@ export function Contributors({ contributors, locale }: ContributorsProps) {
                   )}
                 >
                   {content}
-                  <SiGithub className={styles.github} aria-hidden />
                 </a>
               ) : (
                 <span className={styles.person} data-static="">

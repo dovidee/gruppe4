@@ -16,4 +16,5 @@
 
 .grid > li {
   display: flex;
+  min-width: 0;
 }

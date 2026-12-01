@@ -13,6 +13,7 @@ import {
   LuNetwork,
   LuPenTool,
   LuPuzzle,
+  LuScanSearch,
   LuServer,
   LuShieldCheck,
   LuSparkles,
@@ -20,6 +21,7 @@ import {
   LuVideo,
 } from "react-icons/lu";
 import {
+  SiApache,
   SiCss,
   SiDocker,
   SiDotnet,
@@ -32,18 +34,23 @@ import {
   SiMariadb,
   SiMysql,
   SiNextdotjs,
+  SiOllama,
+  SiOpenapiinitiative,
   SiPfsense,
   SiPhp,
   SiPostgresql,
   SiPython,
+  SiQwen,
   SiReact,
   SiRust,
   SiSanity,
   SiShopify,
   SiSplunk,
   SiTailwindcss,
+  SiThreedotjs,
   SiTypescript,
   SiWebassembly,
+  SiWoocommerce,
   SiXampp,
 } from "react-icons/si";
 import { TbBrandAzure, TbBrandCSharp, TbSql } from "react-icons/tb";
@@ -235,6 +242,29 @@ const ICONS: Record<string, SkillIcon> = {
   },
   pfsense: { Icon: SiPfsense, color: "oklch(55% 0 0)", label: { no: "pfSense", en: "pfSense" } },
   splunk: { Icon: SiSplunk, color: "oklch(55% 0 0)", label: { no: "Splunk", en: "Splunk" } },
+  apache: { Icon: SiApache, color: "oklch(55.6% 0.209 26)", label: { no: "Apache", en: "Apache" } },
+  ollama: { Icon: SiOllama, color: "oklch(55% 0 0)", label: { no: "Ollama", en: "Ollama" } },
+  qwen: { Icon: SiQwen, color: "oklch(56.4% 0.211 278.7)", label: { no: "Qwen", en: "Qwen" } },
+  "three.js": {
+    Icon: SiThreedotjs,
+    color: "oklch(55% 0 0)",
+    label: { no: "Three.js", en: "Three.js" },
+  },
+  woocommerce: {
+    Icon: SiWoocommerce,
+    color: "oklch(54.8% 0.106 334.4)",
+    label: { no: "WooCommerce", en: "WooCommerce" },
+  },
+  openapi: {
+    Icon: SiOpenapiinitiative,
+    color: "oklch(65.9% 0.152 133.2)",
+    label: { no: "OpenAPI", en: "OpenAPI" },
+  },
+  phpstan: {
+    Icon: LuScanSearch,
+    color: "oklch(60.3% 0.087 280.4)",
+    label: { no: "PHPStan", en: "PHPStan" },
+  },
 };
 
 const FALLBACK = { Icon: LuSparkles, color: ROYAL };
