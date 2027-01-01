@@ -5,6 +5,7 @@ import {
   LuBadgeCheck,
   LuBox,
   LuBrainCircuit,
+  LuChartColumn,
   LuCode,
   LuDatabase,
   LuFlaskConical,
@@ -17,6 +18,7 @@ import {
   LuServer,
   LuShieldCheck,
   LuSparkles,
+  LuSquareFunction,
   LuUsers,
   LuVideo,
 } from "react-icons/lu";
@@ -28,6 +30,7 @@ import {
   SiGit,
   SiHtml5,
   SiJavascript,
+  SiKnime,
   SiKubernetes,
   SiLeaflet,
   SiLinux,
@@ -265,6 +268,13 @@ const ICONS: Record<string, SkillIcon> = {
     color: "oklch(60.3% 0.087 280.4)",
     label: { no: "PHPStan", en: "PHPStan" },
   },
+  knime: { Icon: SiKnime, color: "oklch(88% 0.18 97)", label: { no: "KNIME", en: "KNIME" } },
+  "power bi": {
+    Icon: LuChartColumn,
+    color: "oklch(85% 0.17 92)",
+    label: { no: "Power BI", en: "Power BI" },
+  },
+  dax: { Icon: LuSquareFunction, color: ROYAL, label: { no: "DAX", en: "DAX" } },
 };
 
 const FALLBACK = { Icon: LuSparkles, color: ROYAL };
